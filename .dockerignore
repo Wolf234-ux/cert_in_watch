@@ -1,0 +1,14 @@
+.git
+.github
+.gitignore
+.dockerignore
+venv/
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+cert_in_watch.db
+data/
+*.log

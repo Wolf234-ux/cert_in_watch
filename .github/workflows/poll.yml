@@ -1,0 +1,37 @@
+name: Poll CERT-In advisories
+
+on:
+  schedule:
+    - cron: "0 */3 * * *"   # every 3 hours
+  workflow_dispatch: {}
+
+jobs:
+  poll:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Restore DB cache
+        uses: actions/cache@v4
+        with:
+          path: cert_in_watch.db
+          key: cert-in-watch-db
+
+      - name: Poll for new advisories
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python scripts/poll_once.py
+
+      - name: Save DB cache
+        uses: actions/cache/save@v4
+        with:
+          path: cert_in_watch.db
+          key: cert-in-watch-db

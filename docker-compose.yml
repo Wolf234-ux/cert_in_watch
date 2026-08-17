@@ -1,0 +1,16 @@
+services:
+  cert-in-watch:
+    build: .
+    container_name: cert-in-watch
+    restart: unless-stopped
+    ports:
+      - "8787:8787"
+    volumes:
+      - cert_data:/data
+    environment:
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
+      - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID:-}
+
+volumes:
+  cert_data:
+    driver: local

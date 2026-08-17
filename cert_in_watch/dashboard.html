@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CERT-In Watch - Vulnerability & Threat Radar</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card-bg: #131b2e;
+      --card-hover: #19233c;
+      --border: #23304e;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.15);
+      --crit: #f43f5e;
+      --crit-bg: rgba(244, 63, 94, 0.12);
+      --high: #f97316;
+      --high-bg: rgba(249, 115, 22, 0.12);
+      --med: #eab308;
+      --med-bg: rgba(234, 179, 8, 0.12);
+      --low: #10b981;
+      --low-bg: rgba(16, 185, 129, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: rgba(19, 27, 46, 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      padding: 1rem 1.5rem;
+    }
+
+    .header-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .shield-icon {
+      width: 36px;
+      height: 36px;
+      background: linear-gradient(135deg, #38bdf8, #6366f1);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 15px var(--accent-glow);
+    }
+
+    .shield-icon svg {
+      width: 20px;
+      height: 20px;
+      fill: #fff;
+    }
+
+    .brand h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand span {
+      color: var(--accent);
+    }
+
+    .live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      color: #34d399;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 9999px;
+    }
+
+    .live-dot {
+      width: 6px;
+      height: 6px;
+      background: #10b981;
+      border-radius: 50%;
+      box-shadow: 0 0 8px #10b981;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+
+    .btn-sync {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      color: #fff;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
+    }
+
+    .btn-sync:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
+    }
+
+    .btn-sync:active {
+      transform: translateY(0);
+    }
+
+    .btn-sync.loading svg {
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      100% { transform: rotate(360deg); }
+    }
+
+    main {
+      max-width: 1200px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 2rem 1.5rem;
+      flex: 1;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .stat-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stat-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: var(--border);
+    }
+
+    .stat-card.critical::before { background: var(--crit); }
+    .stat-card.high::before { background: var(--high); }
+    .stat-card.total::before { background: var(--accent); }
+
+    .stat-title {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .stat-value {
+      font-size: 2rem;
+      font-weight: 800;
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--text);
+    }
+
+    .stat-desc {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .search-filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .search-input-wrapper {
+      position: relative;
+      flex: 1;
+      min-width: 280px;
+    }
+
+    .search-input-wrapper svg {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 18px;
+      height: 18px;
+      stroke: var(--text-muted);
+    }
+
+    .search-input {
+      width: 100%;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px 10px 40px;
+      color: var(--text);
+      font-size: 0.9375rem;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-glow);
+    }
+
+    .filter-chips {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .filter-chip {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 6px 14px;
+      border-radius: 9999px;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .filter-chip:hover {
+      color: var(--text);
+      border-color: #3b82f6;
+    }
+
+    .filter-chip.active {
+      background: #1e3a8a;
+      color: #bfdbfe;
+      border-color: #3b82f6;
+    }
+
+    .filter-chip.crit-chip.active {
+      background: var(--crit-bg);
+      color: var(--crit);
+      border-color: var(--crit);
+    }
+
+    .filter-chip.high-chip.active {
+      background: var(--high-bg);
+      color: var(--high);
+      border-color: var(--high);
+    }
+
+    .advisories-list {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .adv-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      transition: all 0.2s ease;
+    }
+
+    .adv-card:hover {
+      background: var(--card-hover);
+      border-color: #334155;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+    }
+
+    .adv-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .adv-badges {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .badge-sev {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    .badge-sev.critical {
+      background: var(--crit-bg);
+      color: var(--crit);
+      border: 1px solid rgba(244, 63, 94, 0.3);
+    }
+
+    .badge-sev.high {
+      background: var(--high-bg);
+      color: var(--high);
+      border: 1px solid rgba(249, 115, 22, 0.3);
+    }
+
+    .badge-sev.medium {
+      background: var(--med-bg);
+      color: var(--med);
+      border: 1px solid rgba(234, 179, 8, 0.3);
+    }
+
+    .badge-sev.low {
+      background: var(--low-bg);
+      color: var(--low);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .adv-code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.08);
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(56, 189, 248, 0.2);
+    }
+
+    .adv-date {
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+    }
+
+    .adv-title {
+      font-size: 1.125rem;
+      font-weight: 600;
+      color: #fff;
+      margin-bottom: 0.5rem;
+      line-height: 1.4;
+    }
+
+    .adv-overview {
+      font-size: 0.875rem;
+      color: #cbd5e1;
+      margin-bottom: 0.75rem;
+    }
+
+    .adv-meta-group {
+      margin-top: 0.75rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .meta-title {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .software-tags, .cve-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.375rem;
+    }
+
+    .tag-item {
+      font-size: 0.75rem;
+      background: #1e293b;
+      border: 1px solid #334155;
+      padding: 2px 8px;
+      border-radius: 4px;
+      color: #94a3b8;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .cve-link {
+      font-size: 0.75rem;
+      background: rgba(99, 102, 241, 0.12);
+      border: 1px solid rgba(99, 102, 241, 0.3);
+      padding: 2px 8px;
+      border-radius: 4px;
+      color: #a5b4fc;
+      text-decoration: none;
+      font-family: 'JetBrains Mono', monospace;
+      transition: all 0.2s;
+    }
+
+    .cve-link:hover {
+      background: rgba(99, 102, 241, 0.25);
+      color: #fff;
+    }
+
+    .adv-footer {
+      margin-top: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .cert-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.8125rem;
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 500;
+      transition: color 0.2s;
+    }
+
+    .cert-link:hover {
+      color: #7dd3fc;
+      text-decoration: underline;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 4rem 1rem;
+      color: var(--text-muted);
+    }
+
+    .empty-state h3 {
+      font-size: 1.25rem;
+      color: var(--text);
+      margin-bottom: 0.5rem;
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 1.5rem;
+      text-align: center;
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+      background: #080b12;
+    }
+
+    @media (max-width: 640px) {
+      .header-container {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .btn-sync {
+        width: 100%;
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-container">
+      <div class="brand">
+        <div class="shield-icon">
+          <svg viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg>
+        </div>
+        <div>
+          <h1>CERT-In <span>Watch</span></h1>
+        </div>
+        <div class="live-badge">
+          <span class="live-dot"></span> Radar Active
+        </div>
+      </div>
+      <div>
+        <button id="btnSync" class="btn-sync" onclick="syncAdvisories()">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          <span id="btnSyncText">Check for Updates</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="stats-grid">
+      <div class="stat-card total">
+        <div class="stat-title">Total Monitored</div>
+        <div class="stat-value" id="statTotal">-</div>
+        <div class="stat-desc">Stored CERT-In Vulnerability Notes</div>
+      </div>
+      <div class="stat-card critical">
+        <div class="stat-title">Critical Severity</div>
+        <div class="stat-value" id="statCrit" style="color: var(--crit)">-</div>
+        <div class="stat-desc">Immediate action required</div>
+      </div>
+      <div class="stat-card high">
+        <div class="stat-title">High Severity</div>
+        <div class="stat-value" id="statHigh" style="color: var(--high)">-</div>
+        <div class="stat-desc">Significant security impact</div>
+      </div>
+    </div>
+
+    <div class="search-filter-bar">
+      <div class="search-input-wrapper">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+        <input type="text" id="searchInput" class="search-input" placeholder="Search by software (e.g. Chrome, Windows, Adobe, Cisco)..." oninput="handleSearch()">
+      </div>
+      <div class="filter-chips">
+        <button class="filter-chip active" onclick="setFilter('ALL')">All</button>
+        <button class="filter-chip crit-chip" onclick="setFilter('CRITICAL')">🔴 Critical</button>
+        <button class="filter-chip high-chip" onclick="setFilter('HIGH')">🟠 High</button>
+        <button class="filter-chip" onclick="setFilter('MEDIUM')">🟡 Medium</button>
+      </div>
+    </div>
+
+    <div id="advisoriesList" class="advisories-list">
+      <div class="empty-state">Loading advisories...</div>
+    </div>
+  </main>
+
+  <footer>
+    <p>CERT-In Watcher • Live threat intelligence from Indian Computer Emergency Response Team (CERT-In) • Unofficial community monitor</p>
+  </footer>
+
+  <script>
+    let currentFilter = 'ALL';
+    let searchQuery = '';
+
+    async function loadStats() {
+      try {
+        const res = await fetch('/stats');
+        const data = await res.json();
+        const crit = data.CRITICAL || 0;
+        const high = data.HIGH || 0;
+        const med = data.MEDIUM || 0;
+        const low = data.LOW || 0;
+        const total = crit + high + med + low;
+        
+        document.getElementById('statTotal').innerText = total;
+        document.getElementById('statCrit').innerText = crit;
+        document.getElementById('statHigh').innerText = high;
+      } catch (e) {
+        console.error('Failed to load stats', e);
+      }
+    }
+
+    async function loadAdvisories() {
+      const container = document.getElementById('advisoriesList');
+      try {
+        let url = '/advisories?limit=50';
+        if (currentFilter !== 'ALL') {
+          url += `&severity=${currentFilter}`;
+        }
+        if (searchQuery.trim()) {
+          url += `&software=${encodeURIComponent(searchQuery.trim())}`;
+        }
+
+        const res = await fetch(url);
+        const list = await res.json();
+
+        if (!list || list.length === 0) {
+          container.innerHTML = `
+            <div class="empty-state">
+              <h3>No advisories found</h3>
+              <p>Try searching for a different software name or clearing filters.</p>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = list.map(adv => {
+          const sevClass = (adv.severity || 'unknown').toLowerCase();
+          const softwareList = adv.software_affected ? adv.software_affected.split('\n').filter(s => s.trim()) : [];
+          const cveList = adv.cve_ids ? adv.cve_ids.split(',').filter(c => c.trim()) : [];
+
+          return `
+            <div class="adv-card">
+              <div class="adv-top">
+                <div class="adv-badges">
+                  <span class="badge-sev ${sevClass}">${adv.severity || 'UNKNOWN'}</span>
+                  <span class="adv-code">${adv.code}</span>
+                </div>
+                <div class="adv-date">${adv.issue_date || ''}</div>
+              </div>
+              <h2 class="adv-title">${escapeHtml(adv.title || 'Security Advisory')}</h2>
+              ${adv.overview ? `<p class="adv-overview">${escapeHtml(adv.overview)}</p>` : ''}
+              
+              ${softwareList.length > 0 ? `
+                <div class="adv-meta-group">
+                  <div class="meta-title">Affected Systems / Software</div>
+                  <div class="software-tags">
+                    ${softwareList.slice(0, 5).map(s => `<span class="tag-item">${escapeHtml(s)}</span>`).join('')}
+                    ${softwareList.length > 5 ? `<span class="tag-item">+${softwareList.length - 5} more</span>` : ''}
+                  </div>
+                </div>
+              ` : ''}
+
+              ${cveList.length > 0 ? `
+                <div class="adv-meta-group">
+                  <div class="meta-title">Vulnerability Identifiers (CVE)</div>
+                  <div class="cve-tags">
+                    ${cveList.map(cve => `<a href="https://nvd.nist.gov/vuln/detail/${cve}" target="_blank" rel="noopener noreferrer" class="cve-link">${cve} ↗</a>`).join('')}
+                  </div>
+                </div>
+              ` : ''}
+
+              <div class="adv-footer">
+                <a href="${adv.url}" target="_blank" rel="noopener noreferrer" class="cert-link">
+                  Official CERT-In Advisory
+                  <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6m4-3h6v6m-11 5L21 3"/></svg>
+                </a>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } catch (e) {
+        container.innerHTML = `<div class="empty-state"><h3>Error loading data</h3><p>${e.message}</p></div>`;
+      }
+    }
+
+    function setFilter(filter) {
+      currentFilter = filter;
+      document.querySelectorAll('.filter-chip').forEach(btn => {
+        btn.classList.remove('active');
+      });
+      event.target.classList.add('active');
+      loadAdvisories();
+    }
+
+    let searchTimer;
+    function handleSearch() {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => {
+        searchQuery = document.getElementById('searchInput').value;
+        loadAdvisories();
+      }, 250);
+    }
+
+    async function syncAdvisories() {
+      const btn = document.getElementById('btnSync');
+      const text = document.getElementById('btnSyncText');
+      btn.classList.add('loading');
+      text.innerText = 'Scanning CERT-In...';
+      try {
+        const res = await fetch('/poll', { method: 'POST' });
+        const data = await res.json();
+        alert(`Scan complete! Checked: ${data.scraped} notes, ${data.new} new advisories stored.`);
+        await loadStats();
+        await loadAdvisories();
+      } catch (e) {
+        alert('Failed to sync: ' + e.message);
+      } finally {
+        btn.classList.remove('loading');
+        text.innerText = 'Check for Updates';
+      }
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    // Initial load
+    loadStats();
+    loadAdvisories();
+  </script>
+</body>
+</html>

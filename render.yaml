@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: cert-in-watch
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn cert_in_watch.api:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.0
+      - key: CERT_IN_WATCH_DB
+        value: cert_in_watch.db
+    healthCheckPath: /health
